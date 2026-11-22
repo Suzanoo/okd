@@ -1,41 +1,41 @@
-# After the Rain — landing implementation candidate
+# After the Rain — accepted landing experience
 
-Authorized by PO after the four-concept exploration. Baseline:
-`19e3fddbab41861bd17d36cebaf0a3fbc5d4f678`.
+**Design:** Concept 02 — After the Rain. **Implementation baseline:** `19e3fddbab41861bd17d36cebaf0a3fbc5d4f678`. **Integrated:** [`36c8b3b85353b39bb569f641b097e83423e4a6c7`](https://github.com/Suzanoo/okd/commit/36c8b3b85353b39bb569f641b097e83423e4a6c7) on `main`, 22 November 2026.
 
-This supersedes the R4 Home composition only. The original
-`public/images/Couple_sheltering4.png` is unchanged. Home now presents the Italian
-heading “Quel che sarà, sarà”, three illustrated monkeys (mouth, eyes, ears),
-and a minimal footer: © 2026 Muxen Train and the Linktree icon/name linking to
-https://linktr.ee/muxentrain. There is no BOQ entry button or lower tool section.
-Existing images remain in the repository, but only the original hero and new
-monkey artwork appear on Home. The monkey artwork was generated for this design.
+## Accepted presentation
 
-Home uses a fixed cinematic dark presentation regardless of workspace theme.
-Workspace theme preference is preserved; its selector remains on workspace
-pages and in the Home mobile drawer. Desktop entry points remain in the header.
-The existing modal navigation, account conditions and shared session provider
-are retained. Header styling is scoped to Home. No parser, calculations,
-authorization guards, dependency versions or production settings change.
+The landing replaces the earlier R4 Home **composition only**. It uses the preserved original `public/images/Couple_sheltering4.png`, the Italian heading **“Quel che sarà, sarà”**, and original three-monkey artwork (mouth, eyes, ears). The footer shows **© 2026 Muxen Train** and a Linktree icon/name linking to <https://linktr.ee/muxentrain>. The former Home BOQ action and lower tool-card sections are removed. Desktop workspace entry points remain in shared navigation; mobile navigation and account conditions remain. The Home uses a cinematic dark presentation independent of workspace theme preferences.
 
-Typography uses Georgia with Times New Roman/serif fallback; exact glyph shapes
-depend on the platform. This is an implementation of the accepted composition,
-not pixel identity with the generated concept. Mobile layout stacks the heading
-below the image's main subject. That layout still requires successful browser
-verification: local Chromium attempts crashed or timed out before assertions.
+The original image is unchanged. Typography uses Georgia with serif fallbacks; rendering can vary by operating system. The implementation also removed seven superseded image assets and cleaned stale Home configuration references during local integration. These asset removals do not alter the accepted workbook contracts.
 
-## Verification
+## Acceptance and verification ledger
 
-Run `pnpm install --frozen-lockfile --ignore-scripts`, `pnpm test`, `pnpm lint`.
-Build public with `OKD_ACCESS_MODE=public NEXT_TELEMETRY_DISABLED=1 pnpm build`.
-Then run `pnpm test:browser`. `TEST_CHROMIUM_PATH` may select an installed browser.
-The new `tests/landing-browser.cjs` is included in the browser runner and covers
-360/390/768/1440 widths, both theme preferences, content, footer, menu focus and
-workspace navigation. Existing R4 Home assertions now reflect the approved
-removal of tool cards; other regression assertions are retained.
+| Check | Recorded outcome |
+| --- | --- |
+| Delivered ZIP integrity and implementation overlay | PASS, local Coordinator/PO workflow |
+| `pnpm test` | PASS — 114 checks across six suites |
+| `pnpm lint` | PASS — zero errors, one inherited warning |
+| Public production build | PASS on the PO's Mac |
+| Local visual review of the After the Rain landing | **PO PASS**, 22 November 2026 |
+| Git integration | PASS — commit `36c8b3b` pushed to GitHub `main` |
+| Automated browser suite | **Not established as PASS**; Work's Chromium environment failed before final assertions |
+| Production deployment and production visual acceptance | **Not established by this record** |
 
-Unit/security/session/theme/Report suites, lint and public/auth builds passed.
-Authenticated anonymous HTTP smoke passed. Browser and visual acceptance are
-NOT complete; do not treat this candidate as ready for integration or deployment.
-See the separate delivery report for counts, commands and environment failures.
-Work has performed no Git operations or deployment. Coordinator owns integration.
+The original Work handoff described an **implementation candidate** because browser automation was blocked. That wording was accurate at handoff but is superseded as an **integration status** by the later PO local acceptance and Git merge. It must not be misread as evidence that the automated browser suite passed or that production was accepted.
+
+## Reproduce checks
+
+```bash
+pnpm install --frozen-lockfile
+pnpm test
+pnpm lint
+OKD_ACCESS_MODE=public NEXT_TELEMETRY_DISABLED=1 pnpm build
+pnpm exec playwright install chromium
+pnpm test:browser
+```
+
+The browser suite includes `tests/landing-browser.cjs` for viewport, theme, content, footer, navigation, and focus checks. Run it separately from builds. A successful run must be recorded independently; the original Work handoff could not complete it.
+
+## Preserved contracts
+
+No intentional changes to workbook parsing, BOQ/Query session behavior, Report calculations, authentication guards, dependencies, or deployment configuration. [R4](R4.md) remains the historical authority for Report/Media/Query feedback, but its old Home composition is superseded. [R3](R3.md) and [R3 Visual Closure](R3_VISUAL_CLOSURE.md) remain authoritative for shared navigation and workspace design.

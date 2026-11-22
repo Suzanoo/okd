@@ -1,40 +1,54 @@
-# OKD CM
+# OKD 🏗️
 
-Browser tools for BOQ analysis, keyword Query, progress reports and media.
+**Browser-based construction data workspaces** for exploring bills of quantities (BOQ), querying items, reviewing project progress, and opening media records.
 
-Home has an authorized [After the Rain implementation candidate](docs/LANDING_AFTER_THE_RAIN.md).
-Its browser/visual verification is incomplete; this is not integration approval.
+The landing page, **After the Rain**, is a minimal visual introduction. The practical workspaces are available from the shared navigation.
 
-## R3 visual closure candidate (after accepted R4)
+## 🧭 Workspaces
 
-R1–R4 are accepted and merged. The outstanding R3 Viewer/Query visual obligation
-is implemented against R0 Option A: [visual closure runbook](docs/R3_VISUAL_CLOSURE.md).
-R5 remains paused. All-page UX and resilient operation feedback are
-documented in the [R4 runbook](docs/R4.md). Shared navigation and the Structured
-Workspace design system remain documented in the [R3 runbook](docs/R3.md).
-Workbook session behavior remains in the [R2 runbook](docs/R2.md). Input requirements, modes and
-accepted security deferrals remain in the [R1 runbook](docs/R1.md).
-This is an engineering candidate; no deployment or native-device acceptance
-is implied.
+| Workspace | Purpose |
+| --- | --- |
+| **BOQ Viewer** (`/boq`) | Explore a selected workbook sheet by WBS, with charts, totals, and item details. |
+| **Query** (`/query`) | Search, filter, summarize, and export items from the selected BOQ sheet, independently of Viewer navigation. |
+| **Report** (`/report`) | Review progress KPIs, S-curves, and activity progress from a Progress Studio workbook. |
+| **Media** (`/media`) | Open the configured project-media experience, with recovery/fallback messaging. |
 
-```text
-pnpm install --frozen-lockfile --ignore-scripts
-pnpm test
-pnpm lint
+### 📂 Sample workbooks
+
+- **BOQ:** [`example_boq.xlsx`](public/boq/example_boq.xlsx) — synthetic example for Viewer and Query.
+- **Progress:** [`example_progress.xlsx`](public/data/example_progress.xlsx) — synthetic example for Report.
+
+These are **demonstration data, not real project records**. BOQ and Report workbook data are processed in the browser; they are not uploaded to an OKD application server or persisted between page loads. Viewer and Query share an in-memory BOQ session within the same browser tab; Report has its own source state. Reloading requires selecting the BOQ workbook again. See [R1](docs/R1.md) and [R2](docs/R2.md) for exact workbook and session contracts.
+
+## 🚀 Local development
+
+**Prerequisites:** Node.js and pnpm compatible with the checked-in lockfile. Historical verification used Node 24 and pnpm 11; verify your installed versions rather than upgrading solely because a package-manager notice appears.
+
+```bash
+pnpm install --frozen-lockfile
+OKD_ACCESS_MODE=public pnpm dev
 ```
 
-Set the server environment `OKD_ACCESS_MODE=public`, then `pnpm build` and
-`pnpm start`. Public mode requires no Supabase environment. Missing mode retains
-authentication; see the runbook and `.env.example` before using that mode.
+Open `http://localhost:3000`. To verify the current source:
 
-BOQ and Report uploads are read in the browser. The app does not upload project
-workbooks to a server or persist them between page loads. Public downloads are
-synthetic demos. `/boq` is the Viewer; `/query` searches the entire selected
-sheet independently of Viewer navigation. Select a workbook once and use both
-routes in the same tab. Refresh requires selecting it again; the synthetic
-BOQ demo is an explicit choice. R4 clarifies Home tools, Report source and
-variance/proxy feedback, Media fallback and export recovery without changing
-calculations or shared workbook ownership. R5 is not included.
+```bash
+pnpm test
+pnpm lint
+OKD_ACCESS_MODE=public NEXT_TELEMETRY_DISABLED=1 pnpm build
+```
 
-Stack: Next.js 16, React 19, TypeScript, Tailwind CSS, Recharts, SheetJS and
-jsPDF. Supabase is retained for authenticated rollback only. Verified with Node 24.19.0 and pnpm 11.25.0; pnpm 11 requires Node 22.13+.
+Browser regression is available through `pnpm test:browser` after installing a compatible Playwright Chromium. Run it separately from builds. See [Development](docs/DEVELOPMENT.md).
+
+## 🔐 Access modes
+
+`OKD_ACCESS_MODE=public` enables anonymous Home, BOQ Viewer, Query, Report, and Media. It denies private login/admin routes. Missing `OKD_ACCESS_MODE` defaults to **authenticated**; invalid values fail closed. Authenticated mode requires a correctly configured Supabase environment and separate live verification before production use. See [Deployment](docs/DEPLOYMENT.md) and [R1](docs/R1.md).
+
+## 🛠️ Technology
+
+Next.js 16, React 19, TypeScript, Tailwind CSS, SheetJS, Recharts, jsPDF, Zustand, and Supabase (retained for authenticated mode). See [`package.json`](package.json) for actual dependency versions.
+
+## 📚 Documentation
+
+Start with the [Documentation Index](docs/README.md) for current guides, authoritative technical contracts, and accepted historical milestones.
+
+**Status:** The After the Rain landing implementation passed Product Owner local visual acceptance and was integrated into `main` at [`36c8b3b`](https://github.com/Suzanoo/okd/commit/36c8b3b85353b39bb569f641b097e83423e4a6c7). This does **not** by itself establish production deployment or production acceptance. Earlier milestone documents retain their original engineering evidence and historical limitations.
