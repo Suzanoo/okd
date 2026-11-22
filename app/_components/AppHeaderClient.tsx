@@ -9,6 +9,7 @@ const navigation = [{href:"/",label:"Home"},{href:"/boq",label:"BOQ Viewer"},{hr
 type Props = {user: User | null; isAdmin: boolean; publicMode?: boolean};
 export default function AppHeaderClient({user,publicMode=false}: Props) {
   const pathname=usePathname(), dialog=useRef<HTMLDialogElement>(null), trigger=useRef<HTMLButtonElement>(null);
+  const isHome=pathname==="/";
   const close=()=>dialog.current?.close();
   useEffect(()=>{
     const media=matchMedia("(min-width: 1024px)");
@@ -19,9 +20,9 @@ export default function AppHeaderClient({user,publicMode=false}: Props) {
   useEffect(()=>{dialog.current?.close();},[pathname]);
   const links=(mobile=false)=><nav aria-label={mobile?"Mobile navigation":"Main navigation"}>{navigation.map(item=><Link key={item.href} href={item.href} onClick={close} aria-current={(pathname===item.href || (item.href!=="/" && pathname.startsWith(item.href+"/")))?"page":undefined}>{item.label}</Link>)}</nav>;
   const account=publicMode?null:user?<LogoutButton onAfterLogout={close}/>:<Link href="/login" onClick={close}>Login</Link>;
-  return <header className="workspace-header">
+  return <header className={`workspace-header${isHome?" landing-header":""}`} lang={isHome?"en":undefined}>
     <a className="skip-link" href="#workspace-content">Skip to content</a>
-    <div className="header-inner"><Link href="/" aria-label="Go to Home" className="brand">OKd<span>.</span></Link>
+    <div className="header-inner"><Link href="/" aria-label="Go to Home" aria-current={isHome?"page":undefined} className="brand">{isHome?"OKD":"OKd"}<span>{isHome?"●":"."}</span></Link>
       <div className="desktop-nav">{links()}</div>
       <div className="header-actions"><ThemeToggle/><span className="desktop-account">{account}</span>
         <button ref={trigger} className="menu-trigger" type="button" aria-label="Open menu" aria-haspopup="dialog" aria-controls="mobile-drawer" aria-expanded="false" onClick={()=>{dialog.current?.showModal();document.body.style.overflow="hidden";trigger.current?.setAttribute("aria-expanded","true");}}>☰</button>
@@ -36,7 +37,7 @@ export default function AppHeaderClient({user,publicMode=false}: Props) {
       }} onClick={e=>{if(e.target===dialog.current)close();}}
       onClose={()=>{document.body.style.overflow="";trigger.current?.setAttribute("aria-expanded","false");if(trigger.current?.getClientRects().length)trigger.current.focus();}}>
       <div className="drawer-content"><div className="drawer-heading"><strong>OKd Workspace</strong><button type="button" aria-label="Close menu" onClick={close}>✕</button></div>
-      {links(true)}<div className="drawer-footer">{account}<a href="https://www.okmd.or.th/" target="_blank" rel="noreferrer">OKMD Website ↗</a></div></div>
+      {links(true)}<div className="drawer-footer">{isHome&&<ThemeToggle/>}{account}<a href="https://www.okmd.or.th/" target="_blank" rel="noreferrer">OKMD Website ↗</a></div></div>
     </dialog>
   </header>;
 }

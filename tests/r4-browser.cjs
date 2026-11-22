@@ -95,11 +95,11 @@ async function main(){
  await upload(fixture(),'race-winner.xlsx');release();await done;await wait(150);
  assert.match(await status.innerText(),/Loaded: race-winner.xlsx/);await p.unroute('**/data/example_progress.xlsx');
  pass('loading feedback and latest upload protect against stale default response');
- await p.goto(base+'/');const links=await p.locator('main a').evaluateAll(a=>a.map(x=>x.getAttribute('href')));
+ await p.goto(base+'/');const links=await p.locator('header .desktop-nav a').evaluateAll(a=>a.map(x=>x.getAttribute('href')).filter(h=>h!=='/'));
  assert.deepEqual([...new Set(links)].sort(),['/boq','/media','/query','/report']);
  for(const href of new Set(links))assert.equal((await fetch(base+href)).status,200);
  assert(!/72%|On Track|Stakeholder login|Project updates/.test(await p.locator('main').innerText()));
- assert.equal(await p.locator('main img').count(),7);pass('Home links resolve to existing workflows; seven images retained; unsupported status removed');
+ assert.equal(await p.locator('main img').count(),2);pass('Home header links resolve to existing workflows; original background and monkey artwork; unsupported status removed');
  let pending=[];await p.route('https://www.youtube-nocookie.com/**',r=>pending.push(r));
  await p.goto(base+'/media',{waitUntil:'domcontentloaded'});await status.filter({hasText:'Loading YouTube'}).waitFor();
  await status.filter({hasText:'Cannot confirm'}).waitFor({timeout:18000});

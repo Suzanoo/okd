@@ -2,6 +2,9 @@
 
 Browser tools for BOQ analysis, keyword Query, progress reports and media.
 
+Home has an authorized [After the Rain implementation candidate](docs/LANDING_AFTER_THE_RAIN.md).
+Its browser/visual verification is incomplete; this is not integration approval.
+
 ## R3 visual closure candidate (after accepted R4)
 
 R1–R4 are accepted and merged. The outstanding R3 Viewer/Query visual obligation

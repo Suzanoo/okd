@@ -379,3 +379,18 @@ main :where(input:not([type=checkbox]):not([type=file]), select, button), .works
   .workspace-sheet { inset: auto 0 0; width: 100%; max-width: 100%; max-height: 85dvh; margin: 0; border-radius: 20px 20px 0 0; padding: 24px 20px calc(24px + env(safe-area-inset-bottom)); }
   .workspace-sheet::before { content: ""; display: block; width: 44px; height: 5px; background: var(--muted); border-radius: 5px; margin: 0 auto 20px; }
 }
+
+/* Home-only cinematic shell; workspace navigation remains unchanged. */
+.landing-header { position: absolute; width: 100%; background: transparent; color: #f5f3ed; }
+.landing-header .header-inner { max-width: 1600px; padding: 24px clamp(24px, 4vw, 64px); gap: 20px; }
+.landing-header .brand { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-weight: 400; font-size: 32px; letter-spacing: .12em; }
+.landing-header .brand span { color: #ee850a; font-size: 16px; margin-left: 6px; }
+.landing-header .desktop-nav nav { justify-content: flex-end; gap: 16px; }
+.landing-header .desktop-nav a[href='/'] { display: none; }
+.landing-header .desktop-nav a { color: #f5f3ed; font: 400 16px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; border-radius: 2px; text-shadow: 0 1px 8px #000; }
+.landing-header .desktop-nav a:hover { background: #0006; }
+.landing-header .header-actions > :first-child { display: none; }
+.landing-header .header-actions { margin-left: 0; }
+.landing-header .menu-trigger { background: #080909a6; border-color: #a2a6aa; }
+.landing-header .drawer-footer select { color-scheme: dark; }
+@media (max-width: 1023px) { .landing-header .header-actions { margin-left: auto; } }
