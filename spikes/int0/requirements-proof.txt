@@ -1,0 +1,5 @@
+# Install the pinned Progress Studio source/wheel separately; see README.
+pytest==9.2.0
+openpyxl==3.1.5
+Pillow==11.3.0
+defusedxml==0.7.1

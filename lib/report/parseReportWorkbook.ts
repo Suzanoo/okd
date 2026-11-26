@@ -1,3 +1,4 @@
+import { applyCreateSnapshot } from "./createSnapshot"
 import * as XLSX from "xlsx"
 import type { ActivityRow, ActivityType, ProgressRow } from "@/types/report"
 
@@ -62,6 +63,7 @@ export function parseReportWorkbook(arrayBuffer: ArrayBuffer) {
   let w: XLSX.WorkBook
   try { w = XLSX.read(arrayBuffer, { type: "array", cellDates: false, sheetStubs: true }) }
   catch { throw new Error("Cannot read this Excel workbook. Upload a valid .xlsx Progress Studio export.") }
+  const createSnapshot = applyCreateSnapshot(w)
   const date1904 = Boolean(w.Workbook?.WBProps?.date1904)
   const live = readSheet(w, "progress", REQUIRED)
   const seen = new Set<string>()
@@ -103,7 +105,7 @@ export function parseReportWorkbook(arrayBuffer: ArrayBuffer) {
   })
   if (!activityRows.length) throw new Error("progress_table contains no activity rows.")
   for (const pair of pairs.values()) if (pair.length !== 2 || pair[0].type === pair[1].type || pair[0].amount !== pair[1].amount) throw new Error("progress_table: ambiguous, missing or inconsistent P/A pair. Rebuild/export the Studio workbook.")
-  const warnings = ["Activity table is a saved snapshot. After editing progress in Excel, rebuild/export in Studio to refresh the table, then recalculate and save in Excel. Matching totals alone do not prove every activity is current."]
+  const warnings = createSnapshot ? ["Create-time snapshot verified against Main. Graph and table use the Progress Studio engine output; no Excel calculation is needed. After edits, use Desktop to rebuild/export and recalculate before uploading."] : ["Activity table is a saved snapshot. After editing progress in Excel, rebuild/export in Studio to refresh the table, then recalculate and save in Excel. Matching totals alone do not prove every activity is current."]
   let snapshotUsable = weeks.map(w => w.date).join() === progressRows.map(r => r.week_start).join()
   const projects = activityRows.filter(r => r.kind === "project")
   if (projects.length && projects.length !== 2) throw new Error("progress_table: expected one project P/A pair.")

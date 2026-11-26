@@ -6,7 +6,7 @@ This is a **configuration and verification checklist**, not evidence that a part
 
 | `OKD_ACCESS_MODE` | Behavior |
 | --- | --- |
-| `public` | Anonymous Home, BOQ Viewer, Query, Report, and Media; private login/admin/API routes denied. |
+| `public` | Anonymous Home, BOQ Viewer, Query, Progress Viewer, and Media; private login/admin/API routes denied. |
 | `authenticated` | Supabase-backed authentication; active-user checks apply to workspaces. |
 | missing | Defaults to `authenticated` (legacy-safe default). |
 | any other value | Invalid; fails closed. |
@@ -41,3 +41,6 @@ A code rollback and an access-mode rollback are different operations. For access
 ## Boundaries
 
 Historical local visual acceptance and a GitHub merge are not production acceptance. R1 security deferrals and resource constraints remain applicable; a documentation refresh does not resolve them. Never commit secrets, production tokens, or private workbook data.
+
+
+PS-1 adds opt-in Closed Beta Progress Studio at `/studio`; `/report` is now Progress Viewer. Viewer uploads remain browser-local; Studio XML is temporarily processed server-side. See [PS-1](PS1.md) for access, runtime configuration, evidence and outstanding release gates.

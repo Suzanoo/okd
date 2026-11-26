@@ -31,3 +31,5 @@ These root files are not clutter to be relocated without verifying the framework
 ## Maintenance rule
 
 Keep transient engineering reports, delivery manifests, screenshots and notes out of root. Put durable current guidance in `docs/`, historical accepted evidence in `docs/archive/` when appropriate, and leave runtime/toolchain configuration in its required location. Do not relocate or delete source files merely to reduce the apparent root item count.
+
+PS-1 adds `services/progress/` for the private Python engine adapter and pinned wheel, plus `spikes/int0/` for preserved historical proof. Neither directory is a public asset directory.

@@ -42,3 +42,6 @@ Use the checked-in synthetic BOQ and Progress examples for reproducible tests. D
 - Record executed checks and their actual results; do not describe unrun browser tests as passing.
 - Keep implementation changes and acceptance evidence distinct.
 - Follow the repository's existing engineering/PO approval workflow; this document does not grant merge or deployment authorization.
+
+
+PS-1 adds opt-in Closed Beta Progress Studio at `/studio`; `/report` is now Progress Viewer. Viewer uploads remain browser-local; Studio XML is temporarily processed server-side. See [PS-1](PS1.md) for access, runtime configuration, evidence and outstanding release gates.

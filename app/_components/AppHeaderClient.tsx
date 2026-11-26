@@ -5,9 +5,9 @@ import { useEffect, useRef } from "react";
 import type { User } from "@supabase/supabase-js";
 import LogoutButton from "./LogoutButton";
 import ThemeToggle from "./ThemeToggle";
-const navigation = [{href:"/",label:"Home"},{href:"/boq",label:"BOQ Viewer"},{href:"/query",label:"Query"},{href:"/report",label:"Report"},{href:"/media",label:"Media"}];
-type Props = {user: User | null; isAdmin: boolean; publicMode?: boolean};
-export default function AppHeaderClient({user,publicMode=false}: Props) {
+const navigation = [{href:"/",label:"Home"},{href:"/boq",label:"BOQ Viewer"},{href:"/query",label:"Query"},{href:"/report",label:"Progress Viewer"},{href:"/media",label:"Media"}];
+type Props = {user: User | null; isAdmin: boolean; publicMode?: boolean; studioEnabled?: boolean};
+export default function AppHeaderClient({user,publicMode=false,studioEnabled=false}: Props) {
   const pathname=usePathname(), dialog=useRef<HTMLDialogElement>(null), trigger=useRef<HTMLButtonElement>(null);
   const isHome=pathname==="/";
   const close=()=>dialog.current?.close();
@@ -18,7 +18,7 @@ export default function AppHeaderClient({user,publicMode=false}: Props) {
     return ()=>media.removeEventListener("change",resize);
   },[]);
   useEffect(()=>{dialog.current?.close();},[pathname]);
-  const links=(mobile=false)=><nav aria-label={mobile?"Mobile navigation":"Main navigation"}>{navigation.map(item=><Link key={item.href} href={item.href} onClick={close} aria-current={(pathname===item.href || (item.href!=="/" && pathname.startsWith(item.href+"/")))?"page":undefined}>{item.label}</Link>)}</nav>;
+  const links=(mobile=false)=><nav aria-label={mobile?"Mobile navigation":"Main navigation"}>{(studioEnabled ? [...navigation, {href:"/studio",label:"Studio · Beta"}] : navigation).map(item=><Link key={item.href} href={item.href} onClick={close} aria-current={(pathname===item.href || (item.href!=="/" && pathname.startsWith(item.href+"/")))?"page":undefined}>{item.label}</Link>)}</nav>;
   const account=publicMode?null:user?<LogoutButton onAfterLogout={close}/>:<Link href="/login" onClick={close}>Login</Link>;
   return <header className={`workspace-header${isHome?" landing-header":""}`} lang={isHome?"en":undefined}>
     <a className="skip-link" href="#workspace-content">Skip to content</a>

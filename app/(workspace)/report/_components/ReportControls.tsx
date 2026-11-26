@@ -26,7 +26,7 @@ export function ReportControls({
   disabled: boolean;
 }) {
   return (
-    <SourcePanel label="Report workbook">
+    <SourcePanel label="Progress workbook">
       <div className="grid grid-cols-2 gap-2 md:flex md:flex-wrap md:items-center md:gap-3">
         <a href="/data/example_progress.xlsx" download className={buttonClass}>
           Download synthetic sample

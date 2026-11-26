@@ -34,3 +34,9 @@ This index separates **current guidance** from **accepted historical milestone e
 3. A later acceptance supersedes an earlier document only within its explicitly authorized scope.
 4. Never convert local or synthetic test evidence into a claim of production, real-account, native-device, or browser-suite acceptance.
 5. Keep secrets, private workbooks, internal screenshots, and ephemeral logs out of the repository.
+
+## Studio integration
+
+- [PS-1 implementation and release gates](PS1.md) — current submission; pending acceptance.
+- [Integration proposal](STUDIO_INTEGRATION_PROPOSAL.md) and [evidence](STUDIO_INTEGRATION_EVIDENCE.md).
+- [INT-0 decisions](INT0_ACCEPTED_DECISIONS.md) and [findings](INT0_FINDINGS.md) — accepted historical proof.

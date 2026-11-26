@@ -10,7 +10,7 @@ The landing page, **After the Rain**, is a minimal visual introduction. The prac
 | --- | --- |
 | **BOQ Viewer** (`/boq`) | Explore a selected workbook sheet by WBS, with charts, totals, and item details. |
 | **Query** (`/query`) | Search, filter, summarize, and export items from the selected BOQ sheet, independently of Viewer navigation. |
-| **Report** (`/report`) | Review progress KPIs, S-curves, and activity progress from a Progress Studio workbook. |
+| **Progress Viewer** (`/report`) | Review progress KPIs, S-curves, and activity progress from a Progress Studio workbook. |
 | **Media** (`/media`) | Open the configured project-media experience, with recovery/fallback messaging. |
 
 ### 📂 Sample workbooks
@@ -41,7 +41,7 @@ Browser regression is available through `pnpm test:browser` after installing a c
 
 ## 🔐 Access modes
 
-`OKD_ACCESS_MODE=public` enables anonymous Home, BOQ Viewer, Query, Report, and Media. It denies private login/admin routes. Missing `OKD_ACCESS_MODE` defaults to **authenticated**; invalid values fail closed. Authenticated mode requires a correctly configured Supabase environment and separate live verification before production use. See [Deployment](docs/DEPLOYMENT.md) and [R1](docs/R1.md).
+`OKD_ACCESS_MODE=public` enables anonymous Home, BOQ Viewer, Query, Progress Viewer, and Media. It denies private login/admin routes. Missing `OKD_ACCESS_MODE` defaults to **authenticated**; invalid values fail closed. Authenticated mode requires a correctly configured Supabase environment and separate live verification before production use. See [Deployment](docs/DEPLOYMENT.md) and [R1](docs/R1.md).
 
 ## 🛠️ Technology
 
@@ -52,3 +52,6 @@ Next.js 16, React 19, TypeScript, Tailwind CSS, SheetJS, Recharts, jsPDF, Zustan
 Start with the [Documentation Index](docs/README.md) for current guides, authoritative technical contracts, and accepted historical milestones.
 
 **Status:** The After the Rain landing implementation passed Product Owner local visual acceptance and was integrated into `main` at [`36c8b3b`](https://github.com/Suzanoo/okd/commit/36c8b3b85353b39bb569f641b097e83423e4a6c7). This does **not** by itself establish production deployment or production acceptance. Earlier milestone documents retain their original engineering evidence and historical limitations.
+
+
+PS-1 adds opt-in Closed Beta Progress Studio at `/studio`; `/report` is now Progress Viewer. Viewer uploads remain browser-local; Studio XML is temporarily processed server-side. See [PS-1](docs/PS1.md) for access, runtime configuration, evidence and outstanding release gates.

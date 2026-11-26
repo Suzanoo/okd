@@ -36,3 +36,6 @@ This is a navigational overview, not a replacement for the accepted detailed con
 ## Out of scope for this overview
 
 No claim is made here about live Supabase RLS, deployment health, external media playback, or physical-device compatibility. Consult verification evidence and the deployment guide before making those claims.
+
+
+PS-1 adds opt-in Closed Beta Progress Studio at `/studio`; `/report` is now Progress Viewer. Viewer uploads remain browser-local; Studio XML is temporarily processed server-side. See [PS-1](PS1.md) for access, runtime configuration, evidence and outstanding release gates.

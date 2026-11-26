@@ -124,7 +124,7 @@ async function main(){
   }
   await page.setViewportSize({width:390,height:844});await page.goto(base+'/boq');
   await page.getByRole('button',{name:'Open menu',exact:true}).click();
-  await page.locator('#mobile-drawer').getByRole('link',{name:'Report',exact:true}).click();
+  await page.locator('#mobile-drawer').getByRole('link',{name:'Progress Viewer',exact:true}).click();
   await page.waitForURL(base+'/report');assert.equal(await page.getByRole('button',{name:'Open menu',exact:true}).getAttribute('aria-expanded'),'false');pass('390px mobile drawer links public tools and closes');
   assert.deepEqual(authRequests,[]);assert.deepEqual(writes,[]);assert.deepEqual(errors,[]);
   assert(!/SUPABASE|supabaseUrl is required|Unhandled|Error:/.test(serverLog),serverLog);

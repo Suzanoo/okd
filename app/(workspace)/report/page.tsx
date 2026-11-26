@@ -76,7 +76,7 @@ export default function ReportPage() {
     setLoading(true);
     setError("");
     try {
-      if (file.size > 20 * 1024 * 1024) throw new Error("Report workbook exceeds the 20 MiB upload limit.");
+      if (file.size > 20 * 1024 * 1024) throw new Error("Progress workbook exceeds the 20 MiB upload limit.");
       const result = parseReportWorkbook(await file.arrayBuffer());
       if (id !== request.current) return;
       applyWorkbookData(result.progressRows, result.activityRows, file.name, result.warnings, result.amountLabel);
@@ -123,7 +123,7 @@ export default function ReportPage() {
               OKD Dashboard
             </p>
             <h1 className="mt-2 text-2xl font-bold tracking-tight md:mt-3 md:text-4xl">
-              Progress Report
+              Progress Viewer
             </h1>
           </div>
 
@@ -143,7 +143,7 @@ export default function ReportPage() {
         <p role="status" className="mb-4 break-words text-sm text-muted-foreground">
           {loading ? `Loading workbook… ${workbookName ? `Previous data remains visible: ${workbookName}.` : "No report data is available yet."}` : workbookName ? `Loaded: ${workbookName}. Cutoff: ${cutoffDate || "not selected"}.` : "No report data. Upload a supported workbook, or download the synthetic sample and select it with Upload Excel."}
         </p>
-        <p className="mb-4 text-sm text-muted-foreground">Progress variance is Actual minus Plan, in percentage points. The duration proxy scales this variance by the planned project duration; it is not confirmed schedule delay or a critical-path assessment. Uploaded files stay in this browser; leaving Report clears this report.</p>
+        <p className="mb-4 text-sm text-muted-foreground">Progress variance is Actual minus Plan, in percentage points. The duration proxy scales this variance by the planned project duration; it is not confirmed schedule delay or a critical-path assessment. Uploaded files stay in this browser; leaving Progress Viewer clears this view.</p>
         {warnings.map(message => <p key={message} className="mb-3 text-sm text-muted-foreground">{message}</p>)}
         {cutoffRow?.actual === null && <p className="mb-3">Actual progress is unavailable at this cutoff. Plan: {cutoffRow.plan.toFixed(2)}%.</p>}
         {rows.length > 0 && <>
