@@ -1,5 +1,6 @@
 import { studioAccess } from "@/lib/studio/access";
 import { boundedBody, engineUrl, MAX_XML_BYTES, MAX_OUTPUT_BYTES } from "@/lib/studio/transport";
+import { cloudRunIdToken } from "@/lib/studio/cloudRunIdentity";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -26,8 +27,13 @@ export async function POST(request: Request, context: { params: Promise<{ operat
   try { body = await boundedBody(request.body, MAX_XML_BYTES); }
   catch { return fail(413, "XML upload is invalid or exceeds the 4 MB limit."); }
   if (!body.length) return fail(400, "Choose a non-empty XML export.");
+  // Identity acquisition is separate from the engine request and fails closed.
+  let googleIdToken: string;
+  try { googleIdToken = await cloudRunIdToken(url.origin); }
+  catch { return fail(503, "Private Studio identity is not configured or available."); }
   try {
     const response = await fetch(url, { method: "POST", headers: {
+      "X-Serverless-Authorization": `Bearer ${googleIdToken}`,
       Authorization: `Bearer ${secret}`, "Content-Type": "application/xml", "X-Studio-Options": options,
     }, body: body as BodyInit, cache: "no-store", redirect: "error",
     signal: AbortSignal.any([request.signal, AbortSignal.timeout(285_000)]) });
