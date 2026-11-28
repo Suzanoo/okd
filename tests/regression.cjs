@@ -30,7 +30,7 @@ const progress=[{week_start:'2026-01-02',plan:10,actual:8},{week_start:'2026-01-
 check('monthly takes latest week not sum',()=>assert.deepEqual(ag.getMonthlyRows(progress).map(x=>x.plan),[30,40]));
 check('actual ends at cutoff; plan continues',()=>assert.deepEqual(ag.buildChartRows(progress,'weekly','2026-01-30').map(x=>[x.plan,x.actual]),[[10,8],[30,20],[40,null]]));
 check('activity uses cumulative weekly increments',()=>assert.equal(ap.calculateActivityProgress([{amount:1000,weeks:[{date:'2026-01-02',value:10},{date:'2026-01-30',value:20},{date:'2026-02-06',value:30}]}],'2026-01-30')[0].amount,300));
-check('KPI time impact is variance times duration',()=>assert.equal(kp.calculateKpi({project_start:'2026-01-01',project_finish:'2026-04-11',actual:20,plan:30}).days,-10));
+check('SV(t) unavailable without planned curve',()=>assert.equal(kp.calculateKpi({project_start:'2026-01-01',project_finish:'2026-04-11',actual:20,plan:30}).days,null));
 for(const count of [10000,50000]){let data=Array.from({length:count},(_,i)=>({wbs1:'A',wbs2:'Structure',description:i%2?'Concrete C30':'Rebar',amount:100}));let st=performance.now();let found=q.filterByDescription(data,q.buildDescriptionRegex('concrete','all'));let groups=tr.sumBy(found,r=>r.wbs2);console.log('BENCH pure filtering+aggregation',count,'rows',(performance.now()-st).toFixed(2),'ms',found.length,'matches');assert.equal(groups[0].value,count/2*100)}
 console.log('TOTAL',n,'checks passed. No browser, RLS, native Excel or deployment assertions.');
 })().catch(e=>{console.error(e);process.exitCode=1});

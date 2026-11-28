@@ -394,3 +394,11 @@ main :where(input:not([type=checkbox]):not([type=file]), select, button), .works
 .landing-header .menu-trigger { background: #080909a6; border-color: #a2a6aa; }
 .landing-header .drawer-footer select { color-scheme: dark; }
 @media (max-width: 1023px) { .landing-header .header-actions { margin-left: auto; } }
+
+/* PV-1 domain navigation */
+.domain-nav { position: relative; }
+.domain-nav summary { cursor: pointer; padding: .65rem .8rem; font-size: .875rem; list-style-position: inside; }
+.domain-nav summary[aria-current="true"] { color: var(--accent); }
+.desktop-nav .domain-nav > div { position: absolute; top: 100%; left: 0; min-width: 10rem; padding: .4rem; border: 1px solid var(--border); border-radius: .75rem; background: var(--background); box-shadow: 0 8px 24px #0002; }
+.domain-nav > div a { display: block; }
+.domain-nav summary:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }

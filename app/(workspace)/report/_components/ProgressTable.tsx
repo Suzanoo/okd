@@ -1,272 +1,80 @@
-import type { ActivityTableRow } from "@/types/report";
-
-function formatMoney(value: number | null) {
-  if (value === null) return "Unavailable";
-  return new Intl.NumberFormat("en-US", {
-    maximumFractionDigits: 2,
-  }).format(value);
-}
-
-function formatProgress(value: number) {
-  if (Number.isInteger(value)) {
-    return `${value.toFixed(0)}%`;
-  }
-
-  return `${value.toFixed(1)}%`;
-}
-
-function clampProgress(value: number) {
-  return Math.min(Math.max(value, 0), 100);
-}
-
-type ActivityGroup = {
-  key: string;
-  wbs: string;
-  activity: string;
-  total: number;
-  plan?: ActivityTableRow;
-  actual?: ActivityTableRow;
-};
-
-function groupActivities(data: ActivityTableRow[]): ActivityGroup[] {
-  const groups = new Map<string, ActivityGroup>();
-
-  data.forEach((row, index) => {
-    const key = JSON.stringify([row.kind, row.wbs, row.activity]);
-    const existing = groups.get(key);
-
-    const group =
-      existing ??
-      ({
-        key: `${key}::${index}`,
-        wbs: row.wbs,
-        activity: `${row.kind ?? "activity"}: ${row.activity}`,
-        total: row.total,
-      } satisfies ActivityGroup);
-
-    if (row.type === "P") {
-      group.plan = row;
-      group.total = row.total;
-    } else {
-      group.actual = row;
-    }
-
-    if (!existing) groups.set(key, group);
-  });
-
-  return Array.from(groups.values());
-}
-
-function ProgressBar({
-  value,
-  tone,
-}: {
-  value: number | null;
-  tone: "plan" | "actual";
-}) {
-  if (value === null) return <span>Unavailable</span>;
-  const width = clampProgress(value);
-  const isPlan = tone === "plan";
-
-  return (
-    <div className="flex items-center gap-3">
-      <div className="h-2 flex-1 overflow-hidden rounded-full bg-border">
-        <div
-          className={[
-            "h-full rounded-full",
-            isPlan ? "bg-blue-500" : "bg-emerald-500",
-          ].join(" ")}
-          style={{
-            width: `${width}%`,
-            minWidth: value > 0 ? "3px" : "0",
-          }}
-        />
-      </div>
-
-      <span
-        className={[
-          "w-14 text-right text-sm font-semibold tabular-nums",
-          isPlan ? "text-accent" : "text-success",
-        ].join(" ")}
-      >
-        {formatProgress(value)}
-      </span>
+"use client";
+import { useMemo, useState } from "react";
+import type { MonitoringRow } from "@/types/report";
+import { controlClass, buttonClass } from "@/app/_components/WorkspaceControls";
+const percent = (n:number|null) => n===null ? "—" : `${n.toFixed(2)}%`;
+const variance = (n:number|null) => n===null ? "—" : `${n>0?"+":""}${n.toFixed(2)} pp`;
+export function ActivityTable({data,amountLabel="Amount / weight"}:{data:MonitoringRow[];amountLabel?:string}) {
+  const [attention,setAttention]=useState(false);
+  const [treeSearch,setTreeSearch]=useState('');
+  const [view,setView]=useState<'activity'|'wbs'>('activity');
+  const [query,setQuery]=useState(''),[status,setStatus]=useState(''),[wbs,setWbs]=useState(''),[sort,setSort]=useState('variance');
+  const [collapsed,setCollapsed]=useState<Set<string>>(new Set());
+  const leaves=data.filter(r=>r.kind==='activity'), hasMetadata=leaves.some(r=>r.id!==null);
+  const statuses=Array.from(new Set(leaves.map(r=>r.status))).sort();
+  const parents=new Map(data.map(r=>[r.key,r]));
+  const under=(r:MonitoringRow,key:string)=>{let p=r.parent;while(p){if(p===key)return true;p=parents.get(p)?.parent??null}return false};
+  const matches=leaves.filter(r=>(!attention || ['Behind plan','Overdue against planned finish','Not started','Plan complete, Actual incomplete'].includes(r.status)) && (!query || `${r.id??''} ${r.wbs} ${r.activity}`.toLowerCase().includes(query.toLowerCase())) && (!status||r.status===status) && (!wbs||under(r,wbs)));
+  const visible=new Set(matches.map(r=>r.key));
+  for(const r of matches){let p=r.parent;while(p){visible.add(p);p=parents.get(p)?.parent??null}}
+  const rows=useMemo(()=> {
+    if(view==='activity') return [...matches].sort((a,b)=>{
+      let result=0;
+      if(sort==='variance') result=a.variance===null ? b.variance===null?0:1 : b.variance===null?-1:a.variance-b.variance;
+      else if(sort==='finish') result=a.finish===null?b.finish===null?0:1:b.finish===null?-1:a.finish.localeCompare(b.finish);
+      else if(sort==='amount') result=b.amount-a.amount;
+      else result=(a.id??a.activity).localeCompare(b.id??b.activity);
+      return result || a.key.localeCompare(b.key);
+    });
+    return data.filter(r=>visible.has(r.key)).filter(r=>{let p=r.parent;while(p){if(collapsed.has(p))return false;p=parents.get(p)?.parent??null}return true});
+  // These collections deliberately derive from the current data and controls.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[data,view,query,status,wbs,sort,collapsed,attention]);
+  if(!data.length) return <section className="mt-6 border-t border-border py-5"><h2 className="text-lg font-semibold">Activity Progress</h2><p className="mt-2 text-sm text-muted-foreground">Activity data unavailable. Resolve the activity-source warning above, then upload the corrected workbook.</p></section>;
+  return <section className="mt-6 border-t border-border pt-5" aria-label="Activity monitoring">
+    <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-lg font-semibold">Activity Progress</h2><div className="flex gap-2" aria-label="Monitoring view">{(['activity','wbs'] as const).map(v=><button className={buttonClass} key={v} aria-pressed={view===v} onClick={()=>setView(v)}>{v==='activity'?'Activity View':'WBS View'}</button>)}</div></div>
+    <div className="my-3 flex flex-wrap gap-2">
+      <input className={`${controlClass} min-w-0 flex-1`} aria-label="Search activities" placeholder="Search ID, WBS or description" value={query} onChange={e=>setQuery(e.target.value)}/>
+      <select className={controlClass} aria-label="Activity status" value={status} onChange={e=>setStatus(e.target.value)}><option value="">All statuses</option>{statuses.map(s=><option key={s}>{s}</option>)}</select>
+      <button className={buttonClass} aria-pressed={attention} onClick={()=>setAttention(!attention)}>Needs attention</button>
+      <details className="basis-full rounded-lg border border-border p-2"><summary className="cursor-pointer text-sm">WBS branches {wbs ? `· ${parents.get(wbs)?.wbs}` : '· All'}</summary>
+        <input className={`${controlClass} mt-2 w-full`} aria-label="Find WBS" placeholder="Find WBS" value={treeSearch} onChange={e=>setTreeSearch(e.target.value)}/>
+        <div className="max-h-60 overflow-auto py-2"><button className={buttonClass} onClick={()=>setWbs('')}>All branches</button>
+          {data.filter(r=>r.kind==='wbs'&&(!treeSearch||`${r.wbs} ${r.activity}`.toLowerCase().includes(treeSearch.toLowerCase()))).map(r=><div key={r.key} style={{paddingLeft:Math.min(r.level,8)*12}}><button className="py-2 text-left text-sm" aria-pressed={wbs===r.key} onClick={()=>{setWbs(r.key);setView('wbs');setCollapsed(new Set())}}>{r.wbs} · {r.activity}</button></div>)}
+        </div>
+      </details>
+      {view==='activity'?<select className={controlClass} aria-label="Activity sort" value={sort} onChange={e=>setSort(e.target.value)}><option value="variance">Worst variance first</option><option value="finish" disabled={!hasMetadata}>Planned finish</option><option value="id" disabled={!hasMetadata}>Activity ID</option><option value="amount">Largest amount / weight</option></select>:<><button className={buttonClass} onClick={()=>setCollapsed(new Set())}>Expand all</button><button className={buttonClass} onClick={()=>setCollapsed(new Set(data.filter(r=>r.kind==='wbs').map(r=>r.key)))}>Collapse WBS</button></>}
+      <button className={buttonClass} onClick={()=>{setQuery('');setStatus('');setWbs('');setAttention(false)}}>Clear filters</button>
     </div>
-  );
-}
-
-function MobileProgressRow({
-  label,
-  row,
-  tone,
-}: {
-  label: string;
-  row?: ActivityTableRow;
-  tone: "plan" | "actual";
-}) {
-  const isPlan = tone === "plan";
-  const amount = row?.amount ?? null;
-  const progress = row?.progress ?? null;
-
-  return (
-    <div className="rounded-2xl border border-border bg-surface-2/55 p-4">
-      <div className="mb-3 flex items-center justify-between gap-3">
-        <span
-          className={[
-            "rounded-full px-3 py-1 text-xs font-bold",
-            isPlan
-              ? "bg-blue-500/15 text-accent"
-              : "bg-emerald-500/15 text-success",
-          ].join(" ")}
-        >
-          {label}
-        </span>
-
-        <span className="text-sm font-semibold tabular-nums text-foreground">
-          {formatMoney(amount)}
-        </span>
-      </div>
-
-      <ProgressBar value={progress} tone={tone} />
+    <p role="status" className="mb-2 text-sm text-muted-foreground">{matches.length} of {leaves.length} activities · {statuses.filter(s=>matches.some(r=>r.status===s)).map(s=>`${s}: ${matches.filter(r=>r.status===s).length}`).join(' · ')}</p>
+    {!hasMetadata&&<p className="mb-3 text-sm text-muted-foreground">Legacy snapshot: Activity IDs, planned dates and reliable parent hierarchy are unavailable. Date/ID sorting and WBS filtering are disabled.</p>}
+    {view==='wbs'&&<p className="mb-3 text-sm text-muted-foreground">WBS values cover the whole WBS, including activities hidden by filters. Amount-weighted rollups with no positive denominator are unavailable.</p>}
+    <div className="space-y-4 md:hidden">
+      {rows.map(r=><article key={r.key} className="rounded-xl border border-border bg-surface p-3">
+        <p className="text-sm text-muted-foreground">{r.wbs} · {r.id ?? r.kind}</p><h3 className="font-semibold">{r.activity}</h3>
+        {view==='wbs'&&r.kind!=='activity'&&<button className={buttonClass} aria-expanded={!collapsed.has(r.key)} onClick={()=>setCollapsed(old=>{const next=new Set(old);next.has(r.key)?next.delete(r.key):next.add(r.key);return next})}>{collapsed.has(r.key)?'Expand branch':'Collapse branch'}</button>}
+        <p className="my-2 text-sm">{r.kind==='activity'?r.status:'Whole '+r.kind} · {variance(r.variance)}</p>
+        <div className="space-y-3">
+          {(['plan','actual'] as const).map(t=><div key={t} className="rounded-xl border border-border p-3"><div className="mb-2 flex justify-between text-sm"><strong>{t==='plan'?'Plan':'Actual'}</strong><span>{(t==='plan'?r.planAtCutoff:r.actualAtCutoff)===null?'—':(r.amount*(t==='plan'?r.planAtCutoff!:r.actualAtCutoff!)/100).toLocaleString('en-US',{maximumFractionDigits:0})}</span></div><ProgressBar value={t==='plan'?r.planAtCutoff:r.actualAtCutoff} tone={t}/>{t==='actual'&&<p className="mt-1 text-xs text-muted-foreground">Data date: {r.actualDate??'—'}</p>}</div>)}
+        </div>
+        <details className="mt-3 text-sm"><summary>Activity details</summary><p>Start: {r.start??'—'} · Finish: {r.finish??'—'}</p><p>{amountLabel}: {r.amount.toLocaleString()}</p></details>
+      </article>)}
     </div>
-  );
+    <div className="overflow-x-auto rounded-xl border border-border" tabIndex={0} aria-label="Activity progress table">
+      <table className="w-full min-w-[1000px] text-sm"><thead className="bg-surface text-left"><tr>{['Activity / WBS','Activity ID','Planned start','Planned finish',amountLabel,'Plan','Actual','Variance','Status'].map(t=><th key={t} className="px-3 py-3 font-medium whitespace-nowrap">{t}</th>)}</tr></thead><tbody>
+        {rows.map(r=><tr key={r.key} className={`border-t border-border ${r.kind!=='activity'?'bg-surface font-medium':''}`}>
+          <td className="px-3 py-3 max-w-[360px]"><div style={{paddingInlineStart:view==='wbs'?Math.min(r.level,8)*12:0}}>{view==='wbs'&&r.kind!=='activity'&&hasMetadata&&<button className="mr-2 min-h-8 min-w-8 border border-border rounded" aria-label={`${collapsed.has(r.key)?'Expand':'Collapse'} ${r.activity}`} aria-expanded={!collapsed.has(r.key)} onClick={()=>setCollapsed(old=>{const next=new Set(old);if(next.has(r.key))next.delete(r.key);else next.add(r.key);return next})}>{collapsed.has(r.key)?'+':'−'}</button>}<span className="block text-xs text-muted-foreground">{r.kind} · {r.wbs || 'Project'}</span>{r.activity}</div></td>
+          <td className="px-3 py-3">{r.id??'—'}</td><td className="px-3 py-3 whitespace-nowrap">{r.start??'—'}</td><td className="px-3 py-3 whitespace-nowrap">{r.finish??'—'}</td>
+          <td className="px-3 py-3 text-right tabular-nums">{r.amount.toLocaleString('en-US',{maximumFractionDigits:2})}</td>
+          <td className="px-3 py-3 tabular-nums"><ProgressBar value={r.planAtCutoff} tone="plan"/></td><td className="px-3 py-3 tabular-nums"><ProgressBar value={r.actualAtCutoff} tone="actual"/><span className="text-xs text-muted-foreground">{r.actualDate ?? "No observation"}</span></td>
+          <td className={`px-3 py-3 tabular-nums whitespace-nowrap ${r.variance===null?'text-muted-foreground':r.variance<-.01?'text-danger':r.variance>.01?'text-success':''}`}>{variance(r.variance)}</td><td className="px-3 py-3">{r.kind==='activity'?r.status:'Whole '+r.kind}</td>
+        </tr>)}
+      </tbody></table>
+      {!rows.length&&<p className="p-5 text-muted-foreground">No matching activities. Clear filters to show all activities.</p>}
+    </div>
+  </section>;
 }
 
-export function ActivityTable({ data, amountLabel }: { data: ActivityTableRow[]; amountLabel: string }) {
-  const activityGroups = groupActivities(data);
-
-  return (
-    <section className="mt-6 overflow-hidden rounded-3xl border border-border bg-surface shadow-card-lg">
-      <div className="border-b border-border p-5 sm:p-6">
-        <h2 className="text-xl font-bold">Activity Progress</h2>
-
-        <p className="mt-1 text-sm leading-6 text-muted-foreground">
-          Snapshot: weekly increments summed through the selected cutoff.
-          {" "}{amountLabel}. Project and WBS rows are rollups; do not add them to children.
-        </p>
-      </div>
-
-      {/* Mobile: one activity per card */}
-      {activityGroups.length === 0 && <p className="p-5 text-muted-foreground">No activity snapshot is available for display. This is not zero progress. Review the workbook warnings and rebuild/export the Studio snapshot when required.</p>}
-      <div className="space-y-4 p-4 md:hidden">
-        {activityGroups.map((group) => (
-          <article
-            key={group.key}
-            className="overflow-hidden rounded-2xl border border-border bg-background/45 shadow-sm"
-          >
-            <div className="border-b border-border p-4">
-              <div className="flex items-start gap-3">
-                <span className="shrink-0 rounded-lg bg-surface-2 px-2.5 py-1 text-xs font-bold text-muted-foreground">
-                  {group.wbs}
-                </span>
-
-                <h3 className="min-w-0 text-base font-semibold leading-6 text-foreground">
-                  {group.activity}
-                </h3>
-              </div>
-
-              <div className="mt-4 flex items-center justify-between gap-4 rounded-xl bg-surface-2/65 px-3 py-2.5">
-                <span className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-                  Total {amountLabel}
-                </span>
-                <span className="shrink-0 whitespace-nowrap text-sm font-bold tabular-nums text-foreground">
-                  {formatMoney(group.total)}
-                </span>
-              </div>
-            </div>
-
-            <div className="space-y-3 p-4">
-              <MobileProgressRow label="Plan" row={group.plan} tone="plan" />
-              <MobileProgressRow
-                label="Actual"
-                row={group.actual}
-                tone="actual"
-              />
-            </div>
-          </article>
-        ))}
-      </div>
-
-      {/* Desktop/tablet: full table */}
-      <div tabIndex={0} role="region" aria-label="Activity progress — scroll horizontally for all columns" className="hidden max-h-[520px] overflow-auto md:block">
-        <table className="w-full min-w-[980px] text-left text-sm">
-          <thead className="sticky top-0 z-10 bg-surface-2 text-muted-foreground">
-            <tr>
-              <th className="px-5 py-4">WBS</th>
-              <th className="px-5 py-4">Activity</th>
-              <th className="px-5 py-4">Type</th>
-              <th className="px-5 py-4 text-right">Total {amountLabel}</th>
-              <th className="px-5 py-4 text-right">Completed {amountLabel}</th>
-              <th className="px-5 py-4">Progress</th>
-            </tr>
-          </thead>
-
-          <tbody>
-            {data.map((row, index) => {
-              const previous = data[index - 1];
-
-              const isDuplicateActivity =
-                Boolean(previous) &&
-                previous.wbs === row.wbs &&
-                previous.kind === row.kind &&
-                previous.activity === row.activity;
-
-              const isPlan = row.type === "P";
-
-              return (
-                <tr
-                  key={`${row.wbs}-${row.type}-${index}`}
-                  className="border-t border-border"
-                >
-                  <td className="px-5 py-4 font-semibold">
-                    {isDuplicateActivity ? "" : row.wbs}
-                  </td>
-
-                  <td className="max-w-[420px] px-5 py-4">
-                    {!isDuplicateActivity && (
-                      <div className="line-clamp-2 font-medium">
-                        {row.kind ?? "activity"}: {row.activity}
-                      </div>
-                    )}
-                  </td>
-
-                  <td className="px-5 py-4">
-                    <div className={isDuplicateActivity ? "ml-4" : ""}>
-                      <span
-                        className={[
-                          "rounded-full px-3 py-1 text-xs font-bold",
-                          isPlan
-                            ? "bg-blue-500/15 text-accent"
-                            : "bg-emerald-500/15 text-success",
-                        ].join(" ")}
-                      >
-                        {isPlan ? "Plan" : "Actual"}
-                      </span>
-                    </div>
-                  </td>
-
-                  <td className="px-5 py-4 text-right tabular-nums">
-                    {isPlan ? formatMoney(row.total) : ""}
-                  </td>
-
-                  <td className="px-5 py-4 text-right tabular-nums">
-                    {formatMoney(row.amount)}
-                  </td>
-
-                  <td className="px-5 py-4">
-                    <div className="min-w-[220px]">
-                      <ProgressBar
-                        value={row.progress}
-                        tone={isPlan ? "plan" : "actual"}
-                      />
-                    </div>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-    </section>
-  );
+function ProgressBar({value,tone}:{value:number|null;tone:'plan'|'actual'}) {
+  return <div className="flex min-w-36 items-center gap-3"><div className="h-2 flex-1 overflow-hidden rounded-full bg-border"><div className={`h-full rounded-full ${tone==='plan'?'bg-blue-500':'bg-emerald-500'}`} style={{width:`${Math.max(0,Math.min(100,value??0))}%`}}/></div><span className="w-16 text-right text-sm tabular-nums">{percent(value)}</span></div>
 }

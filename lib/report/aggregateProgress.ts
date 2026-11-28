@@ -2,7 +2,7 @@ import type { ChartRow, ProgressRow, ViewMode } from "@/types/report"
 
 function formatWeek(dateText: string) {
   const date = new Date(dateText)
-  return `${date.getUTCDate()}/${date.getUTCMonth() + 1}`
+  return `${date.getUTCDate()} ${date.toLocaleString("en-GB", { month: "short", timeZone: "UTC" })} ${date.getUTCFullYear()}`
 }
 
 function formatMonth(dateText: string) {
@@ -10,7 +10,7 @@ function formatMonth(dateText: string) {
 
   return date.toLocaleString("en-US", {
     month: "short",
-    year: "2-digit",
+    year: "numeric",
     timeZone: "UTC",
   })
 }
@@ -83,4 +83,18 @@ export function buildTableRows(
       plan: row.plan,
       actual: row.actual,
     }))
+}
+
+export function defaultCutoff(rows: ProgressRow[], today = new Date().toISOString().slice(0, 10)) {
+  const sorted = getBaseRows(rows, "weekly")
+  const actual = sorted.filter(r => r.actual !== null && Number.isFinite(r.actual))
+  if (actual.length) return actual.at(-1)!.week_start
+  const plan = sorted.filter(r => r.plan !== null && Number.isFinite(r.plan))
+  return plan.filter(r => r.week_start <= today).at(-1)?.week_start ?? plan[0]?.week_start ?? sorted[0]?.week_start ?? ""
+}
+export function transitionCutoff(rows: ProgressRow[], mode: ViewMode, selected: string) {
+  const base = getBaseRows(rows, mode)
+  if (base.some(r => r.week_start === selected)) return selected
+  return base.find(r => r.week_start.slice(0, 7) === selected.slice(0, 7))?.week_start
+    ?? base.filter(r => r.week_start <= selected).at(-1)?.week_start ?? base[0]?.week_start ?? ""
 }

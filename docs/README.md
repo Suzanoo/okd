@@ -2,6 +2,8 @@
 
 This index separates **current guidance** from **accepted historical milestone evidence**. Read the current guide for what the application does now; consult the milestone documents for the detailed contracts and original verification boundaries. If a historical Home description conflicts with the accepted After the Rain landing, the newer landing record governs **Home presentation only**.
 
+- [PV-1 final correction candidate](PV1.md) — superseding report semantics and pending acceptance.
+
 ## Current guides
 
 | Document | Use it for |

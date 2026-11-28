@@ -1,3 +1,4 @@
+import { mainEntities, snapshotEntities } from "./progressModel"
 import { applyCreateSnapshot } from "./createSnapshot"
 import * as XLSX from "xlsx"
 import type { ActivityRow, ActivityType, ProgressRow } from "@/types/report"
@@ -42,13 +43,14 @@ function percent(v: unknown, location: string, optional = false) {
   return n
 }
 
-function readSheet(w: XLSX.WorkBook, name: string, required: string[]) {
+function readSheet(w: XLSX.WorkBook, name: string, required: string[], independent = false) {
   const s = w.Sheets[name]
   if (!s?.["!ref"]) throw new Error(`Missing or empty required sheet: ${name}. Upload the Progress Studio export workbook.`)
   const range = XLSX.utils.decode_range(s["!ref"])
   if (range.e.r > 20000 || range.e.c > 520) throw new Error(`${name}: exceeds supported report size (20,000 rows / 521 columns).`)
   for (const [address, cell] of Object.entries(s)) {
     if (address.startsWith("!")) continue
+    if (independent && ["plan","actual"].includes(text(s[XLSX.utils.encode_cell({r:0,c:XLSX.utils.decode_cell(address).c})]?.v))) continue
     if (cell.f && (cell.t === "z" || cell.v === undefined)) throw new Error(`${name}!${address}: formula has no saved result. ${RECALCULATE}`)
     if (cell.t === "e") throw new Error(`${name}!${address}: Excel error. Correct the source and recalculate before uploading.`)
   }
@@ -65,7 +67,8 @@ export function parseReportWorkbook(arrayBuffer: ArrayBuffer) {
   catch { throw new Error("Cannot read this Excel workbook. Upload a valid .xlsx Progress Studio export.") }
   const createSnapshot = applyCreateSnapshot(w)
   const date1904 = Boolean(w.Workbook?.WBProps?.date1904)
-  const live = readSheet(w, "progress", REQUIRED)
+  const live = readSheet(w, "progress", REQUIRED, true)
+  const fieldWarnings: string[] = []
   const seen = new Set<string>()
   const progressRows: ProgressRow[] = live.rows.map((r, i) => {
     const get = (h: string) => r[live.headers.indexOf(h)]
@@ -73,11 +76,31 @@ export function parseReportWorkbook(arrayBuffer: ArrayBuffer) {
     if (dates.some(d => !d) || dates[1] < dates[0]) throw new Error(`progress row ${i + 2}: invalid project or weekly date. ${RECALCULATE}`)
     if (seen.has(dates[2])) throw new Error(`progress: duplicate week ${dates[2]}.`)
     seen.add(dates[2])
-    return { project_start: dates[0], project_finish: dates[1], week_start: dates[2], plan: percent(get("plan"), `progress row ${i + 2} Plan`)!, actual: percent(get("actual"), `progress row ${i + 2} Actual`, true) }
+    const field = (h: string) => {
+      const cell = w.Sheets.progress[XLSX.utils.encode_cell({r:i+1,c:live.headers.indexOf(h)})]
+      try {
+        if (cell?.f && (cell.t === "z" || cell.v === undefined)) throw new Error(`progress row ${i+2} ${h}: formula has no saved result. ${RECALCULATE}`)
+        if (cell?.t === "e") throw new Error(`progress row ${i+2} ${h}: Excel error.`)
+        return percent(get(h), `progress row ${i+2} ${h}`, true)
+      } catch (error) { fieldWarnings.push(String(error)); return null }
+    }
+    return { project_start: dates[0], project_finish: dates[1], week_start: dates[2], plan: field("plan"), actual: field("actual") }
   }).sort((a, b) => a.week_start.localeCompare(b.week_start))
   if (!progressRows.length) throw new Error(`progress contains no usable weekly data. ${RECALCULATE}`)
   if (progressRows.some(r => r.project_start !== progressRows[0].project_start || r.project_finish !== progressRows[0].project_finish)) throw new Error("progress: inconsistent project dates.")
 
+  const info = w.Sheets.Info ? XLSX.utils.sheet_to_json<unknown[]>(w.Sheets.Info, { header: 1, raw: true }) : []
+  const placeholder = info.some(r => text(r[0]) === "Amount Initialization Source" && text(r[1]) === "manual_placeholder")
+  const amountLabel = placeholder ? "Weight (placeholder)" : "Amount / weight (source units)"
+  const basis = placeholder ? "Amounts are placeholder progress weights, not contract money." : "Amount basis is not certified as contract money; values retain source units. Do not add rollups to children."
+  try {
+    const entities = mainEntities(w, progressRows)
+    if (entities) return { progressRows, entities, activityRows: [], warnings: [...fieldWarnings, "Activity source: validated Main inputs. Project KPI and S-Curve use progress. Sparse Actual is available only within each entity’s observed interval.", basis], amountLabel }
+  } catch (error) {
+    // Never fall back to a potentially stale table when recognized Main fails.
+    return { progressRows, entities: [], activityRows: [], warnings: [...fieldWarnings, `Activity table withheld: ${error instanceof Error ? error.message : error}`, basis], amountLabel }
+  }
+  try {
   const snapshot = readSheet(w, "progress_table", BASE)
   const rawHeaders = XLSX.utils.sheet_to_json<unknown[]>(w.Sheets.progress_table, { header: 1, raw: true })[0]
   const weeks = rawHeaders.flatMap((h, index) => {
@@ -121,9 +144,8 @@ export function parseReportWorkbook(arrayBuffer: ArrayBuffer) {
     }
   }
   if (!snapshotUsable) warnings.unshift("Activity table withheld: snapshot dates or project totals differ from live progress. Rebuild/export in Studio, then recalculate and save in Excel.")
-  const info = w.Sheets.Info ? XLSX.utils.sheet_to_json<unknown[]>(w.Sheets.Info, { header: 1, raw: true }) : []
-  const placeholder = info.some(r => text(r[0]) === "Amount Initialization Source" && text(r[1]) === "manual_placeholder")
-  const amountLabel = placeholder ? "Weight (placeholder)" : "Amount / weight (source units)"
-  warnings.push(placeholder ? "Amounts are placeholder progress weights, not contract money." : "Amount basis is not certified as contract money; values retain source units. Project/WBS rollups must not be added to child rows.")
-  return { progressRows, activityRows: snapshotUsable ? activityRows : [], warnings, amountLabel }
+    return { progressRows, entities: snapshotEntities(snapshotUsable ? activityRows : [], createSnapshot), activityRows: snapshotUsable ? activityRows : [], warnings: [...fieldWarnings, ...warnings, basis], amountLabel }
+  } catch (error) {
+    return { progressRows, entities: [], activityRows: [], warnings: [...fieldWarnings, `Activity table withheld: ${error instanceof Error ? error.message : error}`, basis], amountLabel }
+  }
 }

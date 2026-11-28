@@ -1,3 +1,5 @@
+> PV-1 candidate supersedes the report/activity/KPI/navigation details below only within [PV-1](PV1.md). Historical verification remains historical.
+
 # PS-1 — Create Workbook engineering submission
 
 Status: implementation candidate for Coordinator review and Product Owner acceptance. No deployment or Git write performed.

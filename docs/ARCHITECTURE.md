@@ -1,3 +1,5 @@
+> PV-1 candidate supersedes the report/activity/KPI/navigation details below only within [PV-1](PV1.md). Historical verification remains historical.
+
 # OKD architecture — current orientation
 
 This is a navigational overview, not a replacement for the accepted detailed contracts in [R1](R1.md)–[R4](R4.md).

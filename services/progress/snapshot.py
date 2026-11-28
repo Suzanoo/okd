@@ -47,5 +47,7 @@ def add_snapshot(path):
                     guard.append([name, cell.coordinate, kind, value])
                     if kind in ('s', 'f'): guard.cell(guard.max_row, 4).data_type = 's'
         curve.sheet_state = guard.sheet_state = 'veryHidden'
+        from progress_studio.infrastructure.excel.traditional_overlay_workbook import reassert_traditional_overlay_transparency
+        reassert_traditional_overlay_transparency(wb)
         wb.save(path)
     finally: wb.close()

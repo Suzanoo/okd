@@ -29,7 +29,7 @@ export function ReportControls({
     <SourcePanel label="Progress workbook">
       <div className="grid grid-cols-2 gap-2 md:flex md:flex-wrap md:items-center md:gap-3">
         <a href="/data/example_progress.xlsx" download className={buttonClass}>
-          Download synthetic sample
+          Download Example
         </a>
 
         <label className={`${buttonClass} cursor-pointer`}>
@@ -76,7 +76,6 @@ export function ReportControls({
           ))}
         </select>
       </div>
-      <p className="mt-3 text-sm text-muted-foreground">The download is example_progress.xlsx, not your uploaded workbook. Supported sheets: progress and progress_table; formulas need saved Excel results. Maximum file size: 20 MiB.</p>
     </SourcePanel>
   );
 }
