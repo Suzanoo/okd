@@ -28,12 +28,20 @@ export async function POST(request: Request, context: { params: Promise<{ operat
   catch { return fail(413, "XML upload is invalid or exceeds the 4 MB limit."); }
   if (!body.length) return fail(400, "Choose a non-empty XML export.");
   // Identity acquisition is separate from the engine request and fails closed.
-  let googleIdToken: string;
-  try { googleIdToken = await cloudRunIdToken(url.origin); }
-  catch { return fail(503, "Private Studio identity is not configured or available."); }
+  const localEngine =
+    process.env.NODE_ENV === "development" &&
+    url.protocol === "http:" &&
+    ["localhost", "127.0.0.1"].includes(url.hostname);
+
+  let googleIdToken: string | undefined;
+
+  if (!localEngine) {
+    try { googleIdToken = await cloudRunIdToken(url.origin); }
+    catch { return fail(503, "Private Studio identity is not configured or available."); }
+  }
   try {
     const response = await fetch(url, { method: "POST", headers: {
-      "X-Serverless-Authorization": `Bearer ${googleIdToken}`,
+      ...(googleIdToken ? { "X-Serverless-Authorization": `Bearer ${googleIdToken}` } : {}),
       Authorization: `Bearer ${secret}`, "Content-Type": "application/xml", "X-Studio-Options": options,
     }, body: body as BodyInit, cache: "no-store", redirect: "error",
     signal: AbortSignal.any([request.signal, AbortSignal.timeout(285_000)]) });

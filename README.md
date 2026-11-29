@@ -39,6 +39,16 @@ OKD_ACCESS_MODE=public NEXT_TELEMETRY_DISABLED=1 pnpm build
 
 Browser regression is available through `pnpm test:browser` after installing a compatible Playwright Chromium. Run it separately from builds. See [Development](docs/DEVELOPMENT.md).
 
+### Local Progress Studio
+
+After the one-time Studio setup in [Development](docs/DEVELOPMENT.md#local-progress-studio), start both Next.js and the local Python engine from the repository root:
+
+```bash
+bash dev-local.sh
+```
+
+Open `http://localhost:3000/studio`. Press Ctrl+C to stop the servers. No Vercel or Cloud Run connection is required for local workbook creation; Supabase authentication remains required.
+
 ## 🔐 Access modes
 
 `OKD_ACCESS_MODE=public` enables anonymous Home, BOQ Viewer, Query, Progress Viewer, and Media. It denies private login/admin routes. Missing `OKD_ACCESS_MODE` defaults to **authenticated**; invalid values fail closed. Authenticated mode requires a correctly configured Supabase environment and separate live verification before production use. See [Deployment](docs/DEPLOYMENT.md) and [R1](docs/R1.md).

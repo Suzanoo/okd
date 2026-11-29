@@ -4,6 +4,8 @@ This index separates **current guidance** from **accepted historical milestone e
 
 - [PV-1 final correction candidate](PV1.md) — superseding report semantics and pending acceptance.
 
+- [WC-1 cross-studio workbook boundary](WC1.md) — accepted compatibility direction, input semantics and verification boundaries.
+
 ## Current guides
 
 | Document | Use it for |

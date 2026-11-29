@@ -1,4 +1,5 @@
 import { mainEntities, snapshotEntities } from "./progressModel"
+import { adaptLiveProgress } from "./liveProgressContract"
 import { applyCreateSnapshot } from "./createSnapshot"
 import * as XLSX from "xlsx"
 import type { ActivityRow, ActivityType, ProgressRow } from "@/types/report"
@@ -57,7 +58,8 @@ function readSheet(w: XLSX.WorkBook, name: string, required: string[], independe
   const rows = XLSX.utils.sheet_to_json<unknown[]>(s, { header: 1, raw: true, defval: null })
   const headers = (rows[0] ?? []).map(text)
   for (const h of required) if (headers.filter(x => x === h).length !== 1) throw new Error(`${name}: requires exactly one ${h} column.`)
-  return { rows: rows.slice(1).filter(r => r.some(v => v != null && text(v) !== "")), headers }
+  const present = rows.slice(1).map((row, index) => ({row, index: index + 1})).filter(({row}) => row.some(v => v != null && text(v) !== ""))
+  return { rows: present.map(v => v.row), rowIndices: present.map(v => v.index), headers }
 }
 
 export function parseReportWorkbook(arrayBuffer: ArrayBuffer) {
@@ -65,7 +67,8 @@ export function parseReportWorkbook(arrayBuffer: ArrayBuffer) {
   let w: XLSX.WorkBook
   try { w = XLSX.read(arrayBuffer, { type: "array", cellDates: false, sheetStubs: true }) }
   catch { throw new Error("Cannot read this Excel workbook. Upload a valid .xlsx Progress Studio export.") }
-  const createSnapshot = applyCreateSnapshot(w)
+  const desktopLive = adaptLiveProgress(w)
+  const createSnapshot = !desktopLive && applyCreateSnapshot(w)
   const date1904 = Boolean(w.Workbook?.WBProps?.date1904)
   const live = readSheet(w, "progress", REQUIRED, true)
   const fieldWarnings: string[] = []
@@ -77,7 +80,7 @@ export function parseReportWorkbook(arrayBuffer: ArrayBuffer) {
     if (seen.has(dates[2])) throw new Error(`progress: duplicate week ${dates[2]}.`)
     seen.add(dates[2])
     const field = (h: string) => {
-      const cell = w.Sheets.progress[XLSX.utils.encode_cell({r:i+1,c:live.headers.indexOf(h)})]
+      const cell = w.Sheets.progress[XLSX.utils.encode_cell({r:live.rowIndices[i],c:live.headers.indexOf(h)})]
       try {
         if (cell?.f && (cell.t === "z" || cell.v === undefined)) throw new Error(`progress row ${i+2} ${h}: formula has no saved result. ${RECALCULATE}`)
         if (cell?.t === "e") throw new Error(`progress row ${i+2} ${h}: Excel error.`)

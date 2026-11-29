@@ -39,6 +39,10 @@ Measured Linux single runs (synthetic P6, one WBS; some tests overlapped, not an
 
 Vercel official limitations checked 2026-11-25: https://vercel.com/docs/functions/limitations . The implementation uses bounded payloads and a 300-second Next maximum; actual account settings, proxy duration, cold starts and remote service connectivity remain release gates. The Python container is a deployment candidate, not a deployed service or measured cloud guarantee.
 
+## Local compatibility follow-up
+
+The later Cloud Run OIDC integration requires Google identity for non-local requests. The local development correction preserves shared-secret transport for development-only HTTP loopback, without relaxing production authentication. The macOS worker correction skips only `RLIMIT_AS` on Darwin; Linux resource limits remain unchanged. See [Local Progress Studio](DEVELOPMENT.md#local-progress-studio) for current setup, launcher and compatibility boundaries. The original PS-1 evidence below remains historical; this note does not claim new end-to-end acceptance.
+
 ## Runtime and privacy operations
 
 From `services/progress`, install `python -m pip install -r requirements.txt` into a Python 3.12 environment. `python -m uvicorn app:app --host 127.0.0.1 --port 8000 --workers 1 --no-access-log`. Local development may use HTTP loopback only; production proxy requires HTTPS. Dockerfile pins the engine wheel digest and Python dependencies through constraints.txt.
